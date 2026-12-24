@@ -1,0 +1,89 @@
+{
+  "title": "Who Is There?",
+  "size": [1080, 1920],
+  "style": "Flat storybook drawing, thick dark ink lines, night colours, soft paper texture.",
+  "cast": {
+    "owl": {
+      "looks": "A round brown owl with very big yellow eyes and a small red scarf.",
+      "voice": "Knox",
+      "sounds": "Old man, warm deep voice, slow.",
+      "colour": "#ffd98a"
+    },
+    "hedgehog": {
+      "looks": "A small round hedgehog with a cream face and pink cheeks, holding a little lantern.",
+      "voice": "Puck",
+      "sounds": "Friendly, bright voice.",
+      "colour": "#c9f2c4"
+    }
+  },
+  "pictures": {
+    "branch": {
+      "paint": "Night forest under a full moon. The owl sits on a branch on the left, high up. The hedgehog stands below on the right, in the grass, and looks up. Dark leaves very close to us in the lower corners.",
+      "who": ["owl", "hedgehog"],
+      "light": [0.79, 0.708, 0.05],
+      "dust": 0.6
+    },
+    "owl": {
+      "paint": "The owl on its branch, close, from the feet up, the moon behind it.",
+      "who": ["owl"]
+    },
+    "hedgehog": {
+      "paint": "The hedgehog in the grass, close, whole body, the lantern in the right hand, held low. Two red mushrooms.",
+      "who": ["hedgehog"],
+      "poses": {
+        "lift": "the hedgehog holds the lantern half-way up",
+        "wave": "the hedgehog holds the lantern up beside its head"
+      }
+    }
+  },
+  "scenes": [
+    {
+      "picture": "branch", "fade": "in",
+      "from": [0.45, 0.28, 1.35], "to": [0.55, 0.5, 1.1],
+      "sounds": [{"name": "crickets", "level": -20}],
+      "lines": [{"who": "hedgehog", "say": "Knock, knock.", "mood": "cheerful", "pause": 1.6}]
+    },
+    {
+      "picture": "owl", "from": [0.5, 0.45, 1.05], "to": [0.5, 0.42, 1.2],
+      "lines": [{"who": "owl", "say": "Who?", "mood": "sleepy, suspicious"}]
+    },
+    {
+      "picture": "hedgehog", "from": [0.5, 0.57, 1.05], "to": [0.5, 0.57, 1.14],
+      "lines": [{"who": "hedgehog", "say": "Me.", "mood": "simple, happy"}]
+    },
+    {
+      "picture": "owl", "from": [0.5, 0.42, 1.35], "to": [0.5, 0.41, 1.5],
+      "lines": [{"who": "owl", "say": "Who?", "mood": "exactly the same"}]
+    },
+    {
+      "picture": "hedgehog", "from": [0.52, 0.57, 1.14], "to": [0.56, 0.57, 1.24],
+      "moves": [{"at": 1.4, "pose": "lift"}, {"at": 1.5, "pose": "wave"}],
+      "lines": [{"who": "hedgehog", "say": "Me! Your neighbour. I brought a lamp.", "mood": "patient"}]
+    },
+    {
+      "picture": "owl", "from": "owl", "to": "owl",
+      "lines": [{"who": "owl", "say": "Whoo?", "mood": "still the same", "pause": 0.8}]
+    },
+    {
+      "picture": "branch", "from": [0.52, 0.52, 1.05], "to": [0.5, 0.47, 1.1],
+      "sounds": [{"name": "crickets", "level": -20}],
+      "lines": [
+        {"who": "hedgehog", "say": "You do this every night.", "mood": "tired, fond"},
+        {"who": "owl", "say": "Who does?", "mood": "truly curious", "pause": 0.7}
+      ]
+    },
+    {
+      "picture": "branch", "seconds": 3.6, "fade": "out",
+      "from": [0.5, 0.47, 1.1], "to": [0.5, 0.36, 1.3],
+      "title": "Who Is There?", "subtitle": "a Toon Relay demo"
+    }
+  ],
+  "music": [
+    {
+      "name": "night",
+      "prompt": "A gentle night waltz for a small funny scene in a forest. Key of C major, about 84 beats a minute. A simple tune on a music box, soft warm strings under it.",
+      "scenes": [1, 8],
+      "level": -15
+    }
+  ]
+}

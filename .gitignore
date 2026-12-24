@@ -1,0 +1,10 @@
+__pycache__/
+.DS_Store
+*.mov
+*.mp4
+!docs/demo.mp4
+*.sheet.jpg
+build/
+relay/
+prompts.md
+examples/who-is-there/pictures/

@@ -1,0 +1,142 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Toon Relay: draws one frame at a time. draw.py decides what stands in a frame, this page only paints it.</title>
+<style>
+html, body { margin: 0; background: #000; overflow: hidden }
+canvas { display: block; width: 100vw; height: 100vh }
+#caption { position: absolute; left: 6vw; right: 6vw; bottom: 21vh; text-align: center; text-wrap: balance;
+  font: 700 5.6vmin/1.22 "Avenir Next", Nunito, "Segoe UI", sans-serif; -webkit-text-stroke: 1.2vmin #1a1230; paint-order: stroke fill }
+#caption.top { bottom: auto; top: 10vh }
+#title { position: absolute; inset: 0; display: grid; place-content: center; padding: 0 8vw; text-align: center; opacity: 0; color: #fff3d6;
+  font-family: Baskerville, Georgia, serif; text-shadow: 0 .4vmin 2vmin #000c }
+#title b { font-size: 12vmin; line-height: 1.05; text-wrap: balance }
+#title i { font-size: 4.8vmin; margin-top: 2.4vmin }
+@media (min-aspect-ratio: 1/1) { #caption:not(.top) { bottom: 7vh } }
+</style>
+<canvas id="canvas"></canvas>
+<div id="caption"></div>
+<div id="title"><b></b><i></i></div>
+<script>
+const FACES = 6, EYES = 12;
+const VERTEX = `#version 300 es
+in vec2 p; out vec2 v;
+void main() { v = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0, 1); }`;
+const PAINT = `#version 300 es
+precision highp float;
+in vec2 v; out vec4 o;
+uniform sampler2D BASE, TALK, BLINK, DEPTH;
+uniform vec4 cam;                                   // x, y, zoom, how far the eye has moved sideways
+uniform float t, fade, aspect, dust; uniform vec2 size;
+uniform vec4 mouth[${FACES}]; uniform float open[${FACES}];   // ovals: x, y, half width, half height
+uniform vec4 eye[${EYES}];    uniform float shut[${EYES}];
+uniform vec4 head[${FACES}];  uniform vec2 nod[${FACES}];     // up or down, turn
+uniform vec3 light;                                 // x, y, size
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float oval(vec2 q, vec4 e, float soft) { return 1. - smoothstep(1. - soft, 1. + soft, length((q - e.xy) / e.zw)); }
+float near(vec2 q) { return textureLod(DEPTH, q, 0.).r; }
+
+void main() {
+  vec2 q = (v - .5) / cam.z + cam.xy, u = q;
+  // depth: walk along the view from near to far, so that near things cover far ones
+  for (int i = 0; i <= 28; i++) {
+    float z = 1. - float(i) / 28.; vec2 s = q - vec2(cam.w * (z - .45), 0.);
+    if (near(s) >= z - .02) { u = s; break; }
+  }
+  u = mix(u, q - vec2(cam.w * (near(u) - .45), 0.), .8);
+  u += .0011 * (vec2(noise(u * 7. + t * .5), noise(u * 7. + 9. + t * .45)) - .5);  // lines that live a little, like in a drawing
+  for (int i = 0; i < ${FACES}; i++) if (head[i].z > 0.) {
+    float w = oval(u, head[i], .5), a = nod[i].y * w;
+    u.y -= nod[i].x * w;
+    vec2 neck = vec2(head[i].x, head[i].y + head[i].w), e = (u - neck) * vec2(aspect, 1.);
+    u = neck + vec2(e.x * cos(a) - e.y * sin(a), e.x * sin(a) + e.y * cos(a)) / vec2(aspect, 1.);
+  }
+  vec3 c = texture(BASE, u).rgb;
+  for (int i = 0; i < ${EYES}; i++) if (shut[i] > 0.) c = mix(c, texture(BLINK, u).rgb, oval(u, eye[i] * vec4(1., 1., 1.12, 1.12), .15));
+  for (int i = 0; i < ${FACES}; i++) if (open[i] > 0.) c = mix(c, texture(TALK, u).rgb, oval(u, mouth[i], .18));
+
+  vec3 l = pow(c, vec3(2.2));
+  if (light.z > 0.) {  // a lamp or a fire: it flickers and warms what is near
+    float d = length((u - light.xy) * vec2(aspect, 1.)) / light.z, f = .88 + .07 * sin(t * 7.3) * sin(t * 4.1) + .05 * noise(vec2(t * 6., 3.));
+    l *= 1. + (f - .88) * 2.2 * exp(-d * .25);
+    l += vec3(1., .62, .22) * f * (.30 * exp(-d * d * 2.) + .07 * exp(-d * .9));
+  }
+  if (dust > 0.) for (int i = 0; i < 3; i++) {  // specks in the air, nearer than the picture
+    float s = 9. + float(i) * 7.;
+    vec2 g = (q + vec2(cam.w * (1.1 + float(i) * .6), 0.)) * vec2(s * aspect, s) + vec2(t * .06 * float(i + 1), -t * (.10 + .05 * float(i))), id = floor(g);
+    float a = hash(id + float(i) * 17.);
+    if (a > .77) {
+      float d = length(fract(g) - .5 - (vec2(hash(id + 3.), hash(id + 7.)) - .5) * .6);
+      l += vec3(1., .8, .5) * exp(-d * d * 1300.) * (.5 + .5 * sin(t * (1. + 3. * a) + a * 40.)) * .30 * dust;
+    }
+  }
+  l *= mix(.70, 1.02, smoothstep(1.25, .35, length((v - vec2(.5, .45)) * vec2(1.05, 1.))));  // darker towards the corners
+  c = pow(clamp(l, 0., 1.), vec3(1. / 2.2)) + (hash(v * size + fract(t) * 91.) - .5) * .006;
+  o = vec4(c * fade, 1.);
+}`;
+
+const canvas = document.getElementById('canvas'), caption = document.getElementById('caption'), title = document.getElementById('title');
+const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false });
+if (!gl) throw Error('this browser cannot draw with WebGL 2');
+const program = gl.createProgram();
+for (const [kind, text] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, PAINT]]) {
+  const shader = gl.createShader(kind);
+  gl.shaderSource(shader, text); gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(program, shader);
+}
+gl.linkProgram(program); gl.useProgram(program);
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(gl.getAttribLocation(program, 'p'));
+gl.vertexAttribPointer(gl.getAttribLocation(program, 'p'), 2, gl.FLOAT, false, 0, 0);
+
+const at = name => gl.getUniformLocation(program, name);
+const UNITS = { base: 0, talk: 1, blink: 2, depth: 3 };
+for (const [kind, unit] of Object.entries(UNITS)) gl.uniform1i(at(kind.toUpperCase()), unit);
+const texture = address => new Promise((done, failed) => {
+  const image = new Image;
+  image.onerror = () => failed(Error('cannot open ' + address));
+  image.onload = () => {
+    const made = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, made);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.MIRRORED_REPEAT);
+    done(made);
+  };
+  image.src = address;
+});
+
+let textures = {};
+async function load(files) {
+  Object.values(textures).flat().forEach(old => gl.deleteTexture(old));
+  textures = {};
+  for (const [kind, list] of Object.entries(files)) textures[kind] = await Promise.all(list.map(texture));
+}
+function draw(state) {
+  if (canvas.width !== innerWidth || canvas.height !== innerHeight) {
+    canvas.width = innerWidth; canvas.height = innerHeight; gl.viewport(0, 0, innerWidth, innerHeight);
+  }
+  for (const [kind, unit] of Object.entries(UNITS)) {
+    gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, textures[kind][state[kind] || 0] || textures.base[0]);
+  }
+  const list = (name, items, count, from, to) => gl[`uniform${to - from}fv`](at(name + '[0]'),
+    new Float32Array(Array.from({ length: count }, (_, i) => (items[i] || [0, 0, 0, 0, 0, 0]).slice(from, to)).flat()));
+  list('mouth', state.mouths, FACES, 0, 4); list('open', state.mouths, FACES, 4, 5);
+  list('eye', state.eyes, EYES, 0, 4); list('shut', state.eyes, EYES, 4, 5);
+  list('head', state.heads, FACES, 0, 4); list('nod', state.heads, FACES, 4, 6);
+  gl.uniform4f(at('cam'), ...state.cam); gl.uniform3f(at('light'), ...(state.light || [0, 0, 0]));
+  gl.uniform2f(at('size'), innerWidth, innerHeight);
+  for (const [name, value] of Object.entries({ t: state.t, fade: state.fade, aspect: innerWidth / innerHeight, dust: state.dust || 0 })) gl.uniform1f(at(name), value);
+  gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
+  const [words, colour, top] = state.caption || ['', '#fff', false];
+  caption.textContent = words; caption.style.color = colour; caption.className = top ? 'top' : '';
+  const [big, little, strength] = state.title || ['', '', 0];
+  title.children[0].textContent = big; title.children[1].textContent = little; title.style.opacity = strength;
+}
+</script>
