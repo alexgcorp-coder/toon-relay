@@ -104,11 +104,11 @@ def hedgehog(talk, blink, wave):
     mouth = (f'<path d="M-36,36 Q0,28 36,36 Q32,94 0,96 Q-32,94 -36,36Z" fill="#7d2233" {INK}/><path d="M-20,78 Q0,58 20,78 Q12,92 0,92 Q-12,92 -20,78Z" fill="#e77f86"/>'
              if talk else f'<path d="M-32,42 Q-14,60 0,44 Q14,60 32,42" fill="none" {INK}/>')
     left = f'<path d="M-112,104 Q-150,140 -128,178" fill="none" stroke="#1d1536" stroke-width="46" stroke-linecap="round"/><path d="M-112,104 Q-150,140 -128,178" fill="none" stroke="#f3d6a8" stroke-width="32" stroke-linecap="round"/>'
-    hand, bend = {"": ((178, 128), "Q168,112 178,128"), "lift": ((252, 44), "Q196,112 252,44"), "wave": ((268, -70), "Q204,84 268,-70")}[wave]
+    hand, bend = {"": ((200, 142), "Q172,112 200,142"), "lift": ((224, 84), "Q186,118 224,84"), "wave": ((228, 6), "Q202,86 228,6")}[wave]
     right = "".join(f'<path d="M110,100 {bend}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round"/>' for c, w in (("#1d1536", 46), ("#f3d6a8", 32)))
     return (f'<g fill="#c98b5d" {INK}><ellipse cx="-58" cy="246" rx="50" ry="22"/><ellipse cx="58" cy="246" rx="50" ry="22"/></g>'
             f'<path d="{spikes} Q150,250 0,250 Q-150,250 -190,146Z" fill="url(#quills)" {INK}/>{lines}'
-            f'<path d="M-138,60 C-140,190 -80,244 0,244 C80,244 140,190 138,60Z" fill="#e6bd87" {INK}/>'
+            f'<path d="M-94,86 C-156,128 -116,244 0,244 C116,244 156,128 94,86Z" fill="#e6bd87" {INK}/>'
             f'<path d="M0,-104 C40,-160 150,-120 146,-10 C144,70 80,118 0,118 C-80,118 -144,70 -146,-10 C-150,-120 -40,-160 0,-104Z" fill="#f9e2bb" {INK}/>'
             f'<g fill="#ff9f8a" opacity=".55"><ellipse cx="-92" cy="26" rx="28" ry="18"/><ellipse cx="92" cy="26" rx="28" ry="18"/></g>'
             f'{eye(-52, -26, 19, 26, blink)}{eye(52, -26, 19, 26, blink)}<ellipse cx="0" cy="10" rx="24" ry="18" fill="#1d1536"/><ellipse cx="-7" cy="4" rx="7" ry="4" fill="#fff"/>{mouth}'
