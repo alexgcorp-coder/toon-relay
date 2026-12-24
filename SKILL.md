@@ -37,7 +37,7 @@ One folder for every film, with `script.md` and `film.json` in it. All commands 
 
 1. **Script.** Write `script.md` from the person's idea, key points or text. One block for every scene: what we see, what happens, who says what and in which mood. About 10 seconds hold one action and at most 23 spoken words, so 2 minutes are 200 to 250 words and 4 minutes 400 to 500.
 2. **Film file.** Turn the script into `film.json`. Every field is in `docs/film-file.md`, an example is `examples/who-is-there/film.json`. Use a painting for more than one scene where you can: another camera place looks like another picture.
-3. **Script check.** Run `ask film.json script` and give the second agent the sentence it prints. Read the answer in `relay/script-answer.md`, fix the script and the film file, then show the script to the person and wait for a yes.
+3. **Script check.** Run `ask film.json script` and give the second agent the sentence it prints. Wait until it says that it is finished, because it can write its file more than once. Read the answer in `relay/script-answer.md`, fix the script and the film file, then show the script to the person and wait for a yes.
 4. **Prompts.** Run `prompts film.json`. It counts everything and writes `prompts.md`: every prompt, its file name and what to attach. Tell the person the numbers and wait for a yes.
 5. **Pictures.** Work through `prompts.md` in the browser as `docs/browser.md` says: characters, then paintings, then edits. Show the person the first painting before you make the rest. `prompts` always lists only what is still missing, so you can stop and go on another day.
 6. **Voices and music.** Also in `docs/browser.md`. Music: make one track first and let the person hear it.
@@ -48,10 +48,10 @@ One folder for every film, with `script.md` and `film.json` in it. All commands 
 
 ## Problems
 
-- **"does not line up" or "differs in many places":** the picture tool moved or repainted something. Make the edit again, with the finished painting as the only attached picture and the prompt unchanged.
+- **"does not line up" or "not only where it should":** the picture tool moved or repainted something. Make the edit again, with the finished painting as the only attached picture and the prompt unchanged.
 - **"no open mouth found":** look at `build/check/NAME.jpg`. Make the edit again, or give the place by hand with `mouths`.
 - **A line is not found:** it was not said, or said very differently. Record it again or use `cut`.
-- **"no clean drawings between":** normal for flat drawings. The mouth then only opens and closes. Add a picture `NAME-half` with a half-open mouth to make it softer.
+- **"no clean drawings between":** normal for flat drawings and for things that appear or vanish. The pose then changes at once. Add a pose half-way to make it softer.
 - **A caption lies on a face:** move the camera, or set `"captions": "top"` for that scene.
 - **The background bends next to a person:** move the camera less, or add your own `NAME-depth` picture.
 - **A character looks different in one scene:** make that painting again and attach the character and a good painting with `use`.

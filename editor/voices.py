@@ -206,6 +206,9 @@ def timeline(film):
             die(f'scene {number} has no lines, so it needs "seconds"')
         if seconds < t:
             die(f"scene {number} is {seconds} s long, but its lines need {t:.1f} s")
+        for line, after in zip(scene["lines"], [*(other["start"] for other in scene["lines"][1:]), seconds]):
+            text, start, end = line["shown"][-1]
+            line["shown"][-1] = text, start, max(end, min(start + 1, after))  # nobody can read a caption that is gone after half a second
         scene["first"], scene["frames"] = first, round(seconds * film["fps"])
         first += scene["frames"]
     film["frames"] = first

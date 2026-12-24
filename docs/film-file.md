@@ -13,7 +13,6 @@
 | `pictures/NAME-talk.png` | The same painting, everybody who speaks has the mouth open |
 | `pictures/NAME-blink.png` | The same painting, eyes closed |
 | `pictures/NAME-POSE.png` | The same painting, for example with a raised arm |
-| `pictures/NAME-half.png` | If you want: mouths half open |
 | `pictures/NAME-depth.png` | If you want: your own depth map, white is near and black is far. Also for a pose: `NAME-POSE-depth.png` |
 | `voices/TAKE.wav` | A recording with one or two speakers |
 | `music/NAME.mp3`, `sounds/NAME.wav` | Music and effects |

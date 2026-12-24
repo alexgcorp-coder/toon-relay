@@ -1,6 +1,7 @@
 """Paintings: checks that every edit lines up, finds mouths and eyes, makes depth maps and in-between pictures."""
 import hashlib
 import itertools
+import json
 import math
 import os
 import shutil
@@ -17,6 +18,8 @@ from PIL import Image, ImageDraw, ImageFilter
 from .film import PICTURES, die, find, fresh
 
 WIDE = 756  # paintings are compared at this width
+HERE = Path(__file__)  # after an update of this file, everything made with it is made again
+HEIGHTS = (.35, .6, .8)  # how far a mouth opens in the drawings between closed and wide open
 BUILDING = threading.Lock()
 
 
@@ -79,7 +82,7 @@ def mac(program, *args):
     """Runs one of the two small Swift programs. False where they cannot be built: the film still works, with a simpler result."""
     if sys.platform != "darwin":
         return False
-    source = Path(__file__).with_name(f"{program}.swift")
+    source = HERE.with_name(f"{program}.swift")
     built = Path.home() / ".cache/toon-relay" / f"{program}-{hashlib.sha1(source.read_bytes()).hexdigest()[:10]}"
     with BUILDING:
         if not built.exists():
@@ -106,7 +109,7 @@ def depth(film, name, base):
         return own
     source = find(film, "pictures", name, PICTURES)
     out = film["build"] / "depth" / f"{name}.png"
-    if fresh(out, source):
+    if fresh(out, source, HERE):
         return out
     out.parent.mkdir(parents=True, exist_ok=True)
     w, h = base.size
@@ -139,21 +142,21 @@ def ghostly(ends, steps):
         known = known | np.roll(known, 1, axis) | np.roll(known, -1, axis)
     known = known[1:-1, 1:-1, 1:-1].reshape(-1)
     strange = [1 - known[c].mean() for c in colours]
-    return max(strange[2:]) - max(strange[:2]) > .03
+    return max(strange[2:]) - max(strange[:2]) > .015  # clean movements stay under .006, washed-out ones start at .03
 
 
 def between(film, name, start, end, count):
-    """The drawings between two versions of a painting ("rest" is the painting itself). Empty where they cannot be made or do not
-    come out clean: then a mouth is only open or closed and a pose changes at once, like in simple cartoons."""
+    """The drawings between two poses ("rest" is the painting itself). Empty where they cannot be made or do not come out clean:
+    then the pose changes at once, like in simple cartoons."""
     if start > end:
         return between(film, name, end, start, count)[::-1]
     sources = [find(film, "pictures", name if version == "rest" else f"{name}-{version}", PICTURES) for version in (start, end)]
     folder = film["build"] / "between"
     files = [folder / f"{name}~{start}~{end}~{i}.png" for i in range(1, count + 1)]
     failed = folder / f"{name}~{start}~{end}~failed"
-    if fresh(failed, *sources):
+    if fresh(failed, *sources, HERE):
         return []
-    if not all(fresh(f, *sources) for f in files):
+    if not all(fresh(f, *sources, HERE) for f in files):
         folder.mkdir(parents=True, exist_ok=True)
         with Image.open(sources[0]) as first:
             width = min(first.width, round(film["size"][0] * 1.4)) // 2 * 2  # sharp enough for a close-up
@@ -166,9 +169,79 @@ def between(film, name, start, end, count):
                 return []
         if ghostly(sources, files):
             failed.touch()
-            print(f"note: {name}: no clean drawings between {start} and {end}, so it changes at once"
-                  + (f". For a softer mouth add a picture {name}-half: the mouth only half open" if "talk" in (start, end) else ""))
+            print(f"note: {name}: no clean drawings between {start} and {end}, so the pose changes at once")
             return []
+    return files
+
+
+def spread(mask, by):
+    """A black and white mask made wider, or thinner if by is negative."""
+    kind = ImageFilter.MaxFilter if by > 0 else ImageFilter.MinFilter
+    return np.asarray(Image.fromarray(mask).filter(kind(2 * abs(by) + 1)))
+
+
+def touching(mask, seed):
+    """The parts of a mask that hang together with the seed."""
+    while True:
+        more = np.minimum(spread(seed, 1), mask)
+        if (more == seed).all():
+            return seed
+        seed = more
+
+
+def half_open(base, talk, oval):
+    """One mouth, open a little, more, and nearly wide open: the painted open mouth made less tall, towards the line of the closed one.
+    Only the mouth itself: a chin or a nose that changed a little too stays out. Returns where it is and the pictures of it."""
+    (h, w), (cx, cy, rx, ry), dot = base.shape[:2], oval, max(1, round(base.shape[1] / 540))
+    box = np.s_[max(0, int((cy - ry * 1.4) * h)):int((cy + ry * 1.4) * h), max(0, int((cx - rx * 1.3) * w)):int((cx + rx * 1.3) * w)]
+    a, b = base[box].astype(np.float32), talk[box].astype(np.float32)
+    differs = (np.abs(a - b).max(2) > 30).astype("uint8") * 255
+    solid, thick = differs, 0
+    while (thinner := spread(solid, -1)).any():
+        solid, thick = thinner, thick + 1
+    if thick <= 2 * dot:
+        return box, []  # so small that nobody sees more than open and closed
+    # the thickest change is the inside of the mouth. Thin lines next to it, like the chin, are cut off
+    inside = touching(spread(spread(differs, -2 * dot), 2 * dot), solid)
+    mouth = np.minimum(spread(inside, 5 * dot), touching(differs, inside))
+    mouth = spread(spread(mouth, 3 * dot), -3 * dot)  # where the closed line is as dark as the inside, nothing differs: fill that gap
+    ink = np.where((a.mean(2) < np.median(a[mouth > 0].mean(1)) - 25) & (np.maximum(mouth, differs) > 0), 255, 0).astype("uint8")
+    line = touching(ink, np.minimum(ink, mouth))  # the line of the closed mouth
+    y, seen = np.arange(len(a)), (np.minimum(line, mouth) > 0).sum(1)
+    middle = (seen * y).sum() / seen.sum() if seen.sum() > 10 * dot ** 2 else np.flatnonzero(mouth.any(1))[0] + 2 * dot
+
+    def soft(mask):
+        return np.asarray(Image.fromarray(mask).filter(ImageFilter.GaussianBlur(dot * .5)), np.float32)[..., None] / 255
+    ends, shape, steps = soft(spread(np.where(mouth > 0, 0, line).astype("uint8"), 2 * dot)), soft(mouth), []
+    face = a * (1 - ends) + b * ends  # the closed line can be wider than the open mouth: its ends go
+    for height in HEIGHTS:
+        rows = middle + (y - middle) / height
+        first = np.clip(rows, 0, len(a) - 2).astype(int)
+        part = np.clip(rows - first, 0, 1)[:, None, None]
+        strength = (shape[first] * (1 - part) + shape[first + 1] * part) * ((rows >= 0) & (rows <= len(a) - 1))[:, None, None]
+        steps.append((face * (1 - strength) + (b[first] * (1 - part) + b[first + 1] * part) * strength).astype("uint8"))
+    return box, steps
+
+
+def lips(film, name, talk, people):
+    """The painting with every mouth a little open, more, nearly wide open. Empty if no mouth is big enough."""
+    path = find(film, "pictures", name, PICTURES)
+    files = [film["build"] / "between" / f"{name}~mouth~{i}.png" for i in range(1, len(HEIGHTS) + 1)]
+    ovals = [p["mouth"] for p in people if p["mouth"]]
+    mark = files[0].with_name(f"{name}~mouth.json")  # the places can be changed by hand in the film file
+    if not (all(fresh(f, path, talk, HERE) for f in (*files, mark)) and mark.read_text() == json.dumps(ovals)):
+        files[0].parent.mkdir(parents=True, exist_ok=True)
+        with Image.open(path) as first:
+            width = min(first.width, round(film["size"][0] * 1.4))  # sharp enough for a close-up
+        base, wide = (np.asarray(small(p, width)) for p in (path, talk))
+        pictures = [base.copy() for _ in files]
+        for oval in ovals:
+            box, steps = half_open(base, wide, oval)
+            for picture, step in zip(pictures, steps or [wide[box]] * len(files)):
+                picture[box] = step
+        for picture, file in zip(pictures, files):
+            Image.fromarray(picture).save(file, compress_level=1)
+        mark.write_text(json.dumps(ovals))
     return files
 
 
@@ -239,13 +312,11 @@ def prepare(film):
         if abs(math.log(base.width / base.height * film["size"][1] / film["size"][0])) > .03:
             die(f"{path.name} does not have the shape of the film ({film['size'][0]}x{film['size'][1]})")
         talk, mouths = edit(film, name, "talk", base)
-        half, _ = edit(film, name, "half", base)  # your own half-open mouth wins over the drawings made here
         blink, eyes = edit(film, name, "blink", base)
         poses = {pose: edit(film, name, pose, base)[0] for pose in film["pictures"][name]["poses"]}
-        info = {"base": path, "faces": faces(film, name, talk, mouths, eyes),
-                "depth": {"rest": depth(film, name, base), **{p: depth(film, f"{name}-{p}", small(file)) for p, file in poses.items()}},
-                "talk": [*([half] if half else between(film, name, "rest", "talk", 3)), talk] if talk else [],
-                "blink": [*between(film, name, "rest", "blink", 1), blink] if blink else []}
+        people = faces(film, name, talk, mouths, eyes)
+        info = {"base": path, "faces": people, "talk": [*lips(film, name, talk, people), talk] if talk else [], "blink": [blink] if blink else [],
+                "depth": {"rest": depth(film, name, base), **{p: depth(film, f"{name}-{p}", small(file)) for p, file in poses.items()}}}
         sheet(film, name, base, info)
         return info
     names = list(dict.fromkeys(scene["picture"] for scene in film["scenes"]))

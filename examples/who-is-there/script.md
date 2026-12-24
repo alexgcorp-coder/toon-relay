@@ -5,7 +5,7 @@ A 25 second demo. A real film is 2 to 4 minutes long and is written in the same 
 **Who wants what:** the hedgehog wants to visit the owl. **What is in the way:** the owl only ever says one word.
 
 ## 1. Night forest, both of them
-The owl sits on a branch under the moon. The hedgehog stands below with a lantern.
+The owl sits on a branch under the moon. The hedgehog stands below with a lantern and knocks on the tree, twice.
 HEDGEHOG (cheerful): Knock, knock.
 
 ## 2. The owl, close

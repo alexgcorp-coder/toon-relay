@@ -76,12 +76,10 @@ def eye(x, y, rx, ry, closed, iris=None):
 
 
 def owl(talk, blink):
-    drop = 1 if talk != "half" else .42  # how far the beak opens
     feathers = "".join(f'<path d="M{x},{y} q14,20 28,0" fill="none" stroke="#c98f57" stroke-width="6" stroke-linecap="round"/>'
                        for y, xs in ((62, (-62, -14, 34)), (100, (-84, -38, 10, 56)), (138, (-62, -14, 34)), (176, (-38, 10))) for x in xs)
-    beak = (at(0, -62, 1, f'<path d="M-25,0 Q0,16 25,0 Q22,{56 * drop} 0,{70 * drop} Q-22,{56 * drop} -25,0Z" fill="#7d2233" {INK}/>'
-                              f'<path d="M-13,{52 * drop} Q0,{40 * drop} 13,{52 * drop} Q8,{66 * drop} 0,{68 * drop} Q-8,{66 * drop} -13,{52 * drop}Z" fill="#e77f86"/>')
-            + f'<path d="M0,-98 L-28,-62 Q0,-40 28,-62Z" fill="#f6a43c" {INK}/>' if talk else f'<path d="M0,-98 L-28,-64 Q0,-14 28,-64Z" fill="#f6a43c" {INK}/>')
+    beak = (f'<path d="M-25,-62 Q0,-46 25,-62 Q22,-6 0,8 Q-22,-6 -25,-62Z" fill="#7d2233" {INK}/><path d="M-13,-10 Q0,-22 13,-10 Q8,4 0,6 Q-8,4 -13,-10Z" fill="#e77f86"/>'
+            f'<path d="M0,-98 L-28,-62 Q0,-40 28,-62Z" fill="#f6a43c" {INK}/>' if talk else f'<path d="M0,-98 L-28,-64 Q0,-14 28,-64Z" fill="#f6a43c" {INK}/>')
     return (f'<path d="M-128,-168 L-158,-292 L-52,-232Z M128,-168 L158,-292 L52,-232Z" fill="#a8622f" {INK}/>'
             f'<path d="M-152,-70 C-176,120 -112,236 0,236 C112,236 176,120 152,-70 C142,-200 82,-246 0,-246 C-82,-246 -142,-200 -152,-70Z" fill="url(#owl)" {INK}/>'
             f'<path d="M-92,18 C-112,130 -70,214 0,214 C70,214 112,130 92,18Z" fill="#f4dfb9"/>{feathers}'
@@ -103,9 +101,7 @@ def hedgehog(talk, blink, wave):
                       for a, r in [(math.pi * (.80 + 1.40 * i / 51), 236 if i % 2 else 184)])
     lines = "".join(f'<path d="M{math.cos(a) * 168:.0f},{math.sin(a) * 176:.0f} L{math.cos(a) * 198:.0f},{math.sin(a) * 207:.0f}" stroke="#8a6450" stroke-width="7" stroke-linecap="round"/>'
                     for a in [math.pi * (.92 + 1.16 * i / 15) for i in range(16)])
-    low = 60 if talk != "half" else 26  # how far the mouth opens
-    mouth = (at(0, 36, 1, f'<path d="M-36,0 Q0,-8 36,0 Q32,{low - 2} 0,{low} Q-32,{low - 2} -36,0Z" fill="#7d2233" {INK}/>'
-                          f'<path d="M-20,{low * .7} Q0,{low * .37} 20,{low * .7} Q12,{low * .93} 0,{low * .93} Q-12,{low * .93} -20,{low * .7}Z" fill="#e77f86"/>')
+    mouth = (f'<path d="M-36,36 Q0,28 36,36 Q32,94 0,96 Q-32,94 -36,36Z" fill="#7d2233" {INK}/><path d="M-20,78 Q0,58 20,78 Q12,92 0,92 Q-12,92 -20,78Z" fill="#e77f86"/>'
              if talk else f'<path d="M-32,42 Q-14,60 0,44 Q14,60 32,42" fill="none" {INK}/>')
     left = f'<path d="M-112,104 Q-150,140 -128,178" fill="none" stroke="#1d1536" stroke-width="46" stroke-linecap="round"/><path d="M-112,104 Q-150,140 -128,178" fill="none" stroke="#f3d6a8" stroke-width="32" stroke-linecap="round"/>'
     hand, bend = {"": ((178, 128), "Q168,112 178,128"), "lift": ((252, 44), "Q196,112 252,44"), "wave": ((268, -70), "Q204,84 268,-70")}[wave]
@@ -139,7 +135,7 @@ def scene(name, talk=False, blink=False, wave=""):
     if name == "owl":
         return (layer(0, sky((880, 330, 200))) + layer(.14, hills(1330, "#262a5e", 7), 2) + layer(.28, pine(90, 1640, 1.5, "#20244f") + pine(1010, 1660, 1.7, "#20244f"), 3)
                 + layer(.62, at(0, 380, 1, branch(1040)) + at(520, 926, 2.02, owl(talk, blink))) + layer(1, leaves(((-80, 1880, 1.7, -30), (1200, 1900, 1.5, 206)))))
-    return (layer(0, sky((200, 260, 110))) + layer(.14, hills(1100, "#262a5e", 9), 2) + layer(.30, pine(60, 1420, 1.35, "#20244f") + pine(900, 1380, 1.2, "#20244f"), 3)
+    return (layer(0, sky((890, 420, 115))) + layer(.14, hills(1100, "#262a5e", 9), 2) + layer(.30, pine(60, 1420, 1.35, "#20244f") + pine(900, 1380, 1.2, "#20244f"), 3)
             + layer(.46, grass(1420, "#27493f", 6, 90) + mushrooms(130, 1560, 1.5)) + layer(.66, at(490, 1080, 1.62, hedgehog(talk, blink, wave)))
             + layer(.86, grass(1640, "#1c3a35", 8, 130)) + layer(1, leaves(((-90, 1900, 1.6, -34), (1190, 1890, 1.5, 212)))))
 
@@ -148,7 +144,7 @@ PAGE = """<!doctype html><style>body{{margin:0;background:#141a3c}}svg{{display:
 <svg viewBox="0 0 1080 1920"><defs>
 <linearGradient id="night" x2="0" y2="1"><stop stop-color="#12163a"/><stop offset=".55" stop-color="#2d2f6b"/><stop offset="1" stop-color="#4c4684"/></linearGradient>
 <radialGradient id="halo"><stop stop-color="#fff3d0" stop-opacity=".42"/><stop offset="1" stop-color="#fff3d0" stop-opacity="0"/></radialGradient>
-<radialGradient id="lamp"><stop stop-color="#ffc65c" stop-opacity=".60"/><stop offset=".45" stop-color="#ffb040" stop-opacity=".20"/><stop offset="1" stop-color="#ffb040" stop-opacity="0"/></radialGradient>
+<radialGradient id="lamp"><stop stop-color="#ffc65c" stop-opacity=".85"/><stop offset=".45" stop-color="#ffb040" stop-opacity=".32"/><stop offset="1" stop-color="#ffb040" stop-opacity="0"/></radialGradient>
 <linearGradient id="owl" x2="0" y2="1"><stop stop-color="#c97d3f"/><stop offset="1" stop-color="#9a5a2c"/></linearGradient>
 <radialGradient id="quills" cy=".6" r=".7"><stop stop-color="#7b5443"/><stop offset="1" stop-color="#4a2f2b"/></radialGradient>
 <filter id="hand" x="0" y="0" width="1080" height="1920" filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency=".018" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter>
@@ -173,7 +169,6 @@ def main():
     out.mkdir(exist_ok=True)
     jobs = {name: page(scene(name)) for name in ("branch", "owl", "hedgehog")}
     jobs |= {f"{name}-talk": page(scene(name, talk=True)) for name in ("branch", "owl", "hedgehog")}
-    jobs |= {f"{name}-half": page(scene(name, talk="half")) for name in ("branch", "owl", "hedgehog")}
     jobs |= {f"{name}-blink": page(scene(name, blink=True)) for name in ("branch", "owl", "hedgehog")}
     jobs |= {f"{name}-depth": page(scene(name), depth=True) for name in ("branch", "owl", "hedgehog")}
     for pose in ("lift", "wave"):

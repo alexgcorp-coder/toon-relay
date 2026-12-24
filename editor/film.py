@@ -48,7 +48,7 @@ def load(path):
         if len(picture["who"]) > 6:
             die(f"picture {name}: at most 6 people can move in one picture")
         for pose in picture.setdefault("poses", {}):
-            if pose in ("rest", "talk", "half", "blink", "depth"):
+            if pose in ("rest", "talk", "blink", "depth"):
                 die(f'picture {name}: a pose cannot be called "{pose}", that name has another meaning')
     for number, scene in enumerate(film["scenes"], 1):
         if scene.get("picture") not in film["pictures"]:

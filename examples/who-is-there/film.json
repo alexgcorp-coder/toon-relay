@@ -39,9 +39,9 @@
   "scenes": [
     {
       "picture": "branch", "fade": "in",
-      "from": [0.45, 0.28, 1.35], "to": [0.55, 0.5, 1.1],
-      "sounds": [{"name": "crickets", "level": -20}],
-      "lines": [{"who": "hedgehog", "say": "Knock, knock.", "mood": "cheerful", "pause": 1.6}]
+      "from": [0.47, 0.36, 1.25], "to": [0.56, 0.58, 1.2],
+      "sounds": [{"name": "crickets", "level": -20}, {"name": "knock", "at": 0.8, "level": -9}],
+      "lines": [{"who": "hedgehog", "say": "Knock, knock.", "mood": "cheerful", "pause": 1.05}]
     },
     {
       "picture": "owl", "from": [0.5, 0.45, 1.05], "to": [0.5, 0.42, 1.2],
@@ -62,7 +62,7 @@
     },
     {
       "picture": "owl", "from": "owl", "to": "owl",
-      "lines": [{"who": "owl", "say": "Whoo?", "mood": "still the same", "pause": 0.8}]
+      "lines": [{"who": "owl", "say": "Whoo?", "mood": "still the same", "pause": 0.35}]
     },
     {
       "picture": "branch", "from": [0.52, 0.52, 1.05], "to": [0.5, 0.47, 1.1],

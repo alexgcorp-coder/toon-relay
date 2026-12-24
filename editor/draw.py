@@ -63,7 +63,9 @@ def frames(film, number, info):
     files, depths, shown = drawings(film, scene, info)
     a = place(scene.get("from", [.5, .5, 1.04]), faces, 1.6)
     b = place(scene.get("to", [a[0], a[1], a[2] * 1.12]), faces, 1.8)
-    side, dice, blinks = .012 if number % 2 else -.012, random.Random(number), []
+    # nothing here may depend on the scenes in front, or they would all be drawn again after every small change
+    dice, blinks = random.Random(scene["picture"] + " ".join(line["say"] for line in scene["lines"])), []
+    side = dice.choice((-.012, .012))
     for _ in faces:  # everybody blinks in their own time
         t, times = dice.uniform(.6, 2), []
         while t < count / fps - .2:
@@ -78,8 +80,8 @@ def frames(film, number, info):
         x, y, zoom = (p + (q - p) * k for p, q in zip(a, b))
         edge = .5 / zoom + .006  # never look past the edge of the painting
         x, y = (min(1 - edge, max(edge, v)) if edge < .5 else .5 for v in (x, y))
-        state = {"t": round(scene["first"] / fps + t, 4), "base": shown[f], "depth": shown[f], "cam": [round(v, 5) for v in (x, y, zoom, side * (2 * k - 1))],
-                 "mouths": [], "eyes": [], "heads": [], "talk": 0, "blink": 0}
+        state = {"t": round(t, 4), "base": shown[f], "depth": shown[f], "cam": [round(v, 5) for v in (x, y, zoom, side * (2 * k - 1))],
+                 "mouths": [], "eyes": [], "heads": [], "talk": 0}
         for i, face in enumerate(faces):
             loud = 0
             for line, level in zip(scene["lines"], speech):
@@ -92,10 +94,8 @@ def frames(film, number, info):
                     state["talk"] = min(len(info["talk"]) - 1, int(loud * 1.3 * len(info["talk"])))
             if info["blink"]:
                 past = next((t - b for b in blinks[i] if 0 <= t - b < .165), None)
-                closed = past is not None and .03 <= past <= .13
-                state["eyes"] += [[*eye, int(closed or past is not None and len(info["blink"]) > 1)] for eye in face["eyes"]]
-                if past is not None:
-                    state["blink"] = len(info["blink"]) - 1 if closed else 0
+                shut = 0 if past is None else 1 if .03 <= past <= .13 else .5  # the lid half-way down for one frame
+                state["eyes"] += [[*eye, shut] for eye in face["eyes"]]
             if "head" in face:
                 turn = .006 * (.6 * math.sin(t * .9 + i * 2) + .4 * math.sin(t * 1.7 + i * 4.6)) + .010 * loud
                 state["heads"].append([*face["head"], round(-.0025 * loud, 5), round(turn, 5)])
@@ -115,10 +115,11 @@ def frames(film, number, info):
             rows = 2 if tall and max(len(text) for text, _, _ in line["shown"]) > 28 else 1
             half = rows * .034 * min(film["size"]) / film["size"][1]
             middle = .10 + half if top else (.79 if tall else .93) - half
-            _, y, zoom, _ = states[min(count - 1, round((line["start"] + line["end"]) / 2 * fps))]["cam"]
-            for face in faces:
-                if any(abs((spot[1] - y) * zoom + .5 - middle) < half + spot[3] * zoom for spot in [face["mouth"], *face["eyes"]] if spot):
-                    hit.setdefault(face["who"], line["say"])
+            for moment in (line["start"], (line["start"] + line["end"]) / 2, line["end"]):
+                _, y, zoom, _ = states[min(count - 1, round(moment * fps))]["cam"]
+                for face in faces:
+                    if any(abs((spot[1] - y) * zoom + .5 - middle) < half + spot[3] * zoom for spot in [face["mouth"], *face["eyes"]] if spot):
+                        hit.setdefault(face["who"], line["say"])
         for who, say in hit.items():
             print(f'note: scene {number + 1}, captions lie on the face of {who} (first at "{say}"). '
                   'Move the camera, or put them at the other end: "captions": "top"')

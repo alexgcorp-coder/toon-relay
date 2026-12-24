@@ -40,7 +40,8 @@ Last check   Antigravity listens and watches  >  you watch
 
 For a person who speaks you need one painting and two small edits of it: mouth open, eyes closed. The editor compares the pictures, and what is different must be the mouth or the eyes. So it knows where they are and whose they are.
 
-- **Mouths** open as wide as the voice is loud. On a Mac the editor also makes the drawings between closed and open.
+- **Mouths** open as wide as the voice is loud. The editor makes the half-open ones itself, out of your painted open mouth. In a blink the eyelid comes down over the eye.
+- **Poses:** with a third picture somebody can lift an arm. On a Mac the editor makes the drawings between the two.
 - **Depth:** people are cut out of the painting and stand in front of the background when the camera moves.
 - **Voices** are cut by their words. A speech checker on your computer finds every line in the recording, and tells you when a word is missing or wrong.
 - **Music** gets quieter when somebody speaks. The film is as loud as YouTube plays it (-14 LUFS).
@@ -48,7 +49,7 @@ For a person who speaks you need one painting and two small edits of it: mouth o
 
 ## What you need
 
-- A Mac. We tested on an M1 with 8 GB. Linux should work with simpler mouths and depth, but we have not tried it. Windows does not work yet
+- A Mac. We tested on an M1 with 8 GB. Linux should work with simpler depth and poses, but we have not tried it. Windows does not work yet
 - [Claude Code](https://claude.com/claude-code) with Claude in Chrome, or another agent that reads `SKILL.md` and can use a browser
 - [Google Antigravity](https://antigravity.google) as the second agent. Without it, you or Claude do the checks
 - A Google AI Plus or Pro plan for pictures and music. The voices in AI Studio are free
@@ -103,7 +104,7 @@ uv run toon_relay.py film my-film/film.json -o film.mp4
 
 - This is a moving picture book, not full animation. Nobody walks or runs. For a bigger movement, use a second pose or cut to another picture.
 - A film of 2 minutes needs about 20 to 30 pictures, a film of 4 minutes about 40 to 70. That fits into the daily limits of a normal plan.
-- Drawing takes a little longer than the film lasts: 70 seconds for one minute of film in 1080x1920 on our M1.
+- Drawing takes a little longer than the film lasts: 70 seconds for one minute of film in 1080x1920 on our M1, and 7 minutes for a film of 4 minutes while other programs were busy.
 - The drawings between two poses come out clean on painted pictures. On flat drawings they often do not. The editor notices that, leaves them out and tells you.
 - Google limits automated use. Read its terms before you let an agent click for you, or paste the prompts by hand. Follow the rules of the platform where you post, too.
 - Do not use faces, voices, characters or songs of other people without their permission.
@@ -114,7 +115,7 @@ uv run toon_relay.py film my-film/film.json -o film.mp4
 uv run --with numpy --with pillow python -m unittest discover tests
 ```
 
-The tests draw their own small pictures and make a film with them. They check that every mouth belongs to the right person, that bad edits are refused, that lines are found by their words, that only changed scenes are drawn again, and the error messages.
+The tests draw their own small pictures and make a film with them. They check that every mouth belongs to the right person and opens step by step, that bad edits are refused, that lines are found by their words, that only changed scenes are drawn again, and the error messages.
 
 ## Who made this
 

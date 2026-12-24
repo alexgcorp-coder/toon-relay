@@ -88,6 +88,14 @@ class Relay(unittest.TestCase):
                 self.assertEqual(len(person["eyes"]), 2)
                 self.assertTrue(all(eye[1] < person["mouth"][1] for eye in person["eyes"]))
 
+    def test_a_half_open_mouth_is_the_painted_mouth_less_tall(self):
+        heights = []
+        for file in pictures.prepare(film.load(self.film()))["hill"]["talk"]:
+            red, green, _ = np.moveaxis(np.asarray(Image.open(file).convert("RGB"), int)[:, round(.3 * TALL[0])], 1, 0)
+            heights.append(int((red > 2 * green).sum()))
+        self.assertEqual(len(heights), 4)
+        self.assertTrue(5 < heights[0] < heights[1] - 5 < heights[2] - 10 < heights[3] - 15, heights)
+
     def test_bad_edits_are_refused(self):
         plan = film.load(self.film())
         painting(self.dir / "pictures/hill-talk.png", talk=(0, 1), shift=9)
@@ -166,7 +174,7 @@ class Relay(unittest.TestCase):
         # only what changed is drawn again
         self.assertIn("To draw: 0", cli("film", path, "-o", out).stdout)
         plan = json.loads(path.read_text())
-        plan["scenes"][1]["lines"][0]["say"] = "Good morning."
+        plan["scenes"][0]["seconds"] = 1.2  # the second scene now starts later, but looks the same
         path.write_text(json.dumps(plan))
         self.assertIn("To draw: 1", cli("film", path, "-o", out).stdout)
 

@@ -18,7 +18,7 @@ Everything here works with a Google AI Plus or Pro plan and without API keys. We
 3. **Characters first.** Make each one until it is right. Rename it to its file name, for example `owl`.
 4. **Paintings.** Press **+** and add the characters named under "Attach". Paste the prompt. Look at the result at full size: hands, eyes, letters on signs, the right number of people. Show the first painting to the person before you go on.
 5. **Edits.** Add the finished painting, and only that one. Paste the prompt without changing it. An edit is good if you can flip between the two pictures and only the mouth, the eyes or the arm changes.
-6. **Download** every picture in 2K and save it under the name from `prompts.md`. Run `prompts film.json` again to see what is missing.
+6. **Download** every picture in 2K. Move it out of the Downloads folder at once and give it the name from `prompts.md`, before you download the next one. Run `prompts film.json` again to see what is missing.
 
 Never press Animate or Video. Those cost credits, and this film does not need them.
 
